@@ -15,11 +15,13 @@
   <a href="https://github.com/mateusznj/CicdLight/releases/latest"><img src="https://img.shields.io/github/v/release/mateusznj/CicdLight?label=version" alt="Latest release version" /></a>
 </div>
 
-<p align="center">
-  <img src="Assets/cicdlight-screenshot.png" alt="CicdLight app with Windows system tray icon - demo data" width="384" />
-</p>
-
-<p align="center"><sub>Podgląd zawiera dane demonstracyjne. / The screenshot uses demo data.</sub></p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="Assets/cicdlight-screenshot.png" alt="CicdLight app with Windows system tray icon - demo data" width="320" /><br /><sub>Buildy i wydania / Builds and releases</sub></td>
+    <td align="center"><img src="Assets/cicdlight-screenshot2.png" alt="CicdLight pull requests with review status and unresolved comment counts - demo data" width="320" /><br /><sub>Pull requesty i komentarze / Pull requests and comments</sub></td>
+  </tr>
+</table>
+<p align="center"><sub>Zrzuty zawierają dane demonstracyjne. / Screenshots use demo data.</sub></p>
 
 ---
 
@@ -73,7 +75,12 @@ Do odczytu uruchomień Actions w prywatnych repozytoriach użyj fine-grained tok
 dotnet run
 ```
 
-Aby uruchomić aplikację z fikcyjnymi danymi (np. do zrzutów ekranu, bez konfiguracji połączeń), ustaw `CICDLIGHT_DEMO=1`; w tym trybie popup otwiera się automatycznie po kilku sekundach.
+Aby uruchomić aplikację z fikcyjnymi danymi (np. do zrzutów ekranu, bez konfiguracji połączeń), ustaw `CICDLIGHT_DEMO=1`; w tym trybie popup otwiera się automatycznie po kilku sekundach. Jeśli ustawiasz zmienną w systemowych zmiennych użytkownika, uruchom ponownie VS Code, aby nowe procesy ją odziedziczyły. Możesz też ustawić ją tylko dla bieżącej sesji PowerShell i uruchomić aplikację:
+
+```powershell
+$env:CICDLIGHT_DEMO = '1'
+dotnet run
+```
 
 Publikacja samodzielnej wersji (unpackaged, self-contained):
 
@@ -146,7 +153,12 @@ For private repositories, use a fine-grained token with **Actions: Read** and **
 dotnet run
 ```
 
-To run the app with fake data (e.g. for screenshots, without configuring connections), set `CICDLIGHT_DEMO=1`; in this mode the popup opens automatically after a few seconds.
+To run the app with fake data (e.g. for screenshots, without configuring connections), set `CICDLIGHT_DEMO=1`; in this mode the popup opens automatically after a few seconds. If you set the variable in Windows user environment variables, restart VS Code so new processes inherit it. Alternatively, set it for the current PowerShell session and run the app:
+
+```powershell
+$env:CICDLIGHT_DEMO = '1'
+dotnet run
+```
 
 Publish a self-contained unpackaged build:
 
