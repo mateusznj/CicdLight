@@ -11,7 +11,7 @@
   [🇵🇱 Polski](#-polski) · [🇬🇧 English](#-english) · [Pobierz / Download](https://github.com/mateusznj/CicdLight/releases/latest)
 
   <a href="https://github.com/mateusznj/CicdLight/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mateusznj/CicdLight/build.yml?branch=main&label=build" alt="Build status" /></a>
-  <a href="https://github.com/mateusznj/CicdLight/releases/tag/v1.3.1"><img src="https://img.shields.io/github/downloads/mateusznj/CicdLight/v1.3.1/total?label=downloads" alt="v1.3.1 release downloads" /></a>
+  <a href="https://github.com/mateusznj/CicdLight/releases"><img src="https://img.shields.io/github/downloads/mateusznj/CicdLight/total?label=downloads" alt="Total downloads across all releases" /></a>
   <a href="https://github.com/mateusznj/CicdLight/releases/latest"><img src="https://img.shields.io/github/v/release/mateusznj/CicdLight?label=version" alt="Latest release version" /></a>
 </div>
 
