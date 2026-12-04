@@ -55,7 +55,7 @@ CicdLight to niewielka aplikacja, która pozwala śledzić buildy i pull request
 
 ### Pobieranie i instalacja
 
-Nowości w wersji 1.3.1 opisano w [informacjach o wydaniu](RELEASE_NOTES_v1.3.1.md).
+Nowości w wersji 1.4.0 opisano w [informacjach o wydaniu](RELEASE_NOTES_v1.4.0.md).
 
 1. Przejdź do [najnowszego wydania (GitHub Releases)](https://github.com/mateusznj/CicdLight/releases/latest).
 2. Pobierz odpowiedni instalator z sekcji **Assets** i uruchom go.
@@ -133,7 +133,7 @@ CicdLight is a lightweight Windows system tray app for monitoring Azure DevOps b
 
 ### Download and installation
 
-See the [v1.3.1 release notes](RELEASE_NOTES_v1.3.1.md) for what's new.
+See the [v1.4.0 release notes](RELEASE_NOTES_v1.4.0.md) for what's new.
 
 1. Open the [latest GitHub Release](https://github.com/mateusznj/CicdLight/releases/latest).
 2. Download the appropriate installer from **Assets** and run it.
