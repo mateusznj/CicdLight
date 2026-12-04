@@ -4,6 +4,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using WinRT.Interop;
@@ -16,28 +17,30 @@ public sealed class TrayPopupWindow : Window
     private const int BaseWidth = 400;
     private const int BaseHeight = 540;
     private const int MaxBuilds = 5;
+    private const int CollapsedPrs = 3;
 
     private readonly StackPanel _list = new() { Spacing = 2, Padding = new Thickness(8, 0, 8, 8) };
     private readonly TextBlock _status = new() { FontSize = 12, Opacity = 0.7 };
     private readonly Func<IReadOnlyList<IntegrationConnection>> _getConnections;
     private readonly Action _exit;
     private readonly Action<string?> _openUrl;
-    private readonly Func<IReadOnlyCollection<string>> _getAuthorFilter;
     private readonly Action<IReadOnlyCollection<string>> _setAuthorFilter;
     private readonly IntPtr _hwnd;
     private Snapshot? _lastSnapshot;
+    private bool _myPrsExpanded;
+    private bool _otherPrsExpanded;
+    private readonly Button _viewOnline = CreateFooterButton(AppIcon.Online, Strings.Get("Popup_ViewOnline"));
 
     public bool IsVisible { get; private set; }
     public DateTime HiddenAtUtc { get; private set; } = DateTime.MinValue;
 
-    public TrayPopupWindow(Action refresh, Action settings,
+    public TrayPopupWindow(Action refresh, Action settings, Action openDashboard,
         Func<IReadOnlyList<IntegrationConnection>> getConnections, Action exit, Action<string?> openUrl,
-        Func<IReadOnlyCollection<string>> getAuthorFilter, Action<IReadOnlyCollection<string>> setAuthorFilter)
+        Action<IReadOnlyCollection<string>> setAuthorFilter)
     {
         _getConnections = getConnections;
         _exit = exit;
         _openUrl = openUrl;
-        _getAuthorFilter = getAuthorFilter;
         _setAuthorFilter = setAuthorFilter;
         _hwnd = WindowNative.GetWindowHandle(this);
 
@@ -64,7 +67,7 @@ public sealed class TrayPopupWindow : Window
         var gear = new Button { Content = new FontIcon { Glyph = Icons.GetGlyph(AppIcon.Settings), FontSize = 16 }, Style = subtle };
         var flyout = new MenuFlyout();
         flyout.Items.Add(MenuItem(Strings.Get("Menu_Settings"), AppIcon.Settings, () => { Hide(); settings(); }));
-        flyout.Opening += (_, _) => PopulateConnectionMenus(flyout);
+        flyout.Opening += (_, _) => PopulateGearMenu(flyout);
         gear.Flyout = flyout;
 
         var title = new StackPanel
@@ -83,6 +86,7 @@ public sealed class TrayPopupWindow : Window
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.Children.Add(header);
         // Without this the rows are measured with unlimited width, so long titles push the comments icon out of view.
         var scroll = new ScrollViewer
@@ -93,6 +97,20 @@ public sealed class TrayPopupWindow : Window
         }.WithWheelFallback();
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
+
+        var viewOnlineFlyout = new MenuFlyout { Placement = FlyoutPlacementMode.Top };
+        viewOnlineFlyout.Opening += (_, _) => PopulateViewOnlineMenu(viewOnlineFlyout);
+        _viewOnline.Flyout = viewOnlineFlyout;
+        var openWindow = CreateFooterButton(AppIcon.OpenWindow, Strings.Get("Popup_OpenWindow"));
+        openWindow.Click += (_, _) => { Hide(); openDashboard(); };
+        var footer = new Grid { ColumnSpacing = 8, Padding = new Thickness(8, 4, 8, 8) };
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footer.Children.Add(openWindow);
+        Grid.SetColumn(_viewOnline, 1);
+        footer.Children.Add(_viewOnline);
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
         Content = root;
 
         Activated += (_, e) =>
@@ -144,6 +162,7 @@ public sealed class TrayPopupWindow : Window
     public void Render(Snapshot s)
     {
         _lastSnapshot = s;
+        _viewOnline.IsEnabled = _getConnections().Count > 0;
         var failed = s.Builds.Count(b => b.IsFailed && !b.IsRunning);
         var reviews = s.PullRequests.Count(p => p.NeedsMyReview);
         _status.Text = s.Error == null
@@ -156,9 +175,8 @@ public sealed class TrayPopupWindow : Window
         AddHeader(Strings.Get("Section_Pipelines"), builds.Count == 0 ? null : Strings.Format("Section_Latest", builds.Count));
         foreach (var b in builds)
         {
-            var timeText = s.ShowBuildEta ? BuildEtaText(b) : null;
-            AddRow(BuildGlyph(b), b.Definition, $"{b.Branch} · {b.RequestedFor}", timeText ?? Ago(b.Time), b.Url,
-                s.ShowBuildEta ? BuildTooltip(b) : $"{b.Project} #{b.BuildNumber}");
+            AddRow(SnapshotRows.BuildGlyph(b), b.Definition, $"{b.Branch} · {b.RequestedFor}",
+                SnapshotRows.BuildTimeText(s, b), b.Url, SnapshotRows.BuildRowTooltip(s, b));
         }
 
         var releases = s.Releases.OrderByDescending(r => r.IsFailed).ThenByDescending(r => r.IsRunning).Take(3).ToList();
@@ -168,7 +186,7 @@ public sealed class TrayPopupWindow : Window
         }
         foreach (var r in releases)
         {
-                AddRow(r.IsRunning ? AppIcon.Running : r.IsFailed ? AppIcon.Failed : AppIcon.Ok, r.Definition, r.ReleaseName, "", r.Url, r.Project);
+                AddRow(SnapshotRows.ReleaseGlyph(r), r.Definition, r.ReleaseName, "", r.Url, r.Project);
         }
 
         var review = s.PullRequests.Where(p => p.NeedsMyReview).Take(5).ToList();
@@ -181,28 +199,36 @@ public sealed class TrayPopupWindow : Window
                 AddRow(AppIcon.Review, $"#{p.Id} {p.Title}", $"{p.Repository} · {p.Author}", "", p.Url, p.Project, p.UnresolvedCommentCount);
         }
 
-        var mine = s.PullRequests.Where(p => p.IsMine).ToList();
+        var mine = s.PullRequests.Where(p => p.IsMine).OrderByDescending(p => p.UnresolvedCommentCount).ToList();
         if (mine.Count > 0)
         {
-            AddHeader(Strings.Get("Section_MyPrs"), null);
+            AddHeader(Strings.Get("Section_MyPrs"), mine.Count.ToString());
         }
-        foreach (var p in mine)
+        var visibleMine = _myPrsExpanded ? mine : mine.Take(CollapsedPrs).ToList();
+        foreach (var p in visibleMine)
         {
                 AddRow(AppIcon.PullRequest, $"#{p.Id} {p.Title}", p.Repository, "", p.Url, p.Project, p.UnresolvedCommentCount);
         }
+        if (mine.Count > CollapsedPrs)
+        {
+            AddExpandToggle(mine.Count, _myPrsExpanded, () => _myPrsExpanded = !_myPrsExpanded);
+        }
 
-        var allOthers = s.PullRequests.Where(p => !p.IsMine && !p.NeedsMyReview).ToList();
-        var authorFilter = _getAuthorFilter();
-        var others = allOthers
-            .Where(p => authorFilter.Count == 0 || authorFilter.Contains(p.Author, StringComparer.OrdinalIgnoreCase))
-            .Take(5).ToList();
+        var allOthers = s.OtherPullRequests.ToList();
+        var filteredOthers = s.VisibleOtherPullRequests.OrderByDescending(p => p.UnresolvedCommentCount).ToList();
+        var others = _otherPrsExpanded ? filteredOthers : filteredOthers.Take(CollapsedPrs).ToList();
         if (allOthers.Count > 0)
         {
-            AddOtherPrsHeader(allOthers.Select(p => p.Author), authorFilter);
+            _list.Children.Add(SnapshotRows.CreateOtherPrsHeader(
+                allOthers.Select(p => p.Author), s.OtherPrAuthors, filteredOthers.Count, _setAuthorFilter));
         }
         foreach (var p in others)
         {
                 AddRow(AppIcon.PullRequest, $"#{p.Id} {p.Title}", $"{p.Repository} · {p.Author}", "", p.Url, p.Project, p.UnresolvedCommentCount);
+        }
+        if (filteredOthers.Count > CollapsedPrs)
+        {
+            AddExpandToggle(filteredOthers.Count, _otherPrsExpanded, () => _otherPrsExpanded = !_otherPrsExpanded);
         }
 
         if (_list.Children.Count == 0)
@@ -211,166 +237,58 @@ public sealed class TrayPopupWindow : Window
         }
     }
 
-    private void AddHeader(string text, string? note)
+    private void AddExpandToggle(int total, bool expanded, Action toggleExpanded)
     {
-        var tb = new TextBlock { Text = note == null ? text : $"{text} ({note})", FontWeight = FontWeights.SemiBold, Opacity = 0.7, Margin = new Thickness(8, 10, 8, 2) };
-        _list.Children.Add(tb);
-    }
-
-    private void AddOtherPrsHeader(IEnumerable<string> prAuthors, IReadOnlyCollection<string> selectedAuthors)
-    {
-        var filterIcon = new FontIcon { Glyph = Icons.GetGlyph(AppIcon.Filter), FontSize = 14 };
-        // Assigning a null Foreground would make the icon invisible, so keep the inherited brush when inactive.
-        if (selectedAuthors.Count > 0)
+        var toggle = new Button
         {
-            filterIcon.Foreground = new SolidColorBrush(Icons.GetColor(AppIcon.Filter));
-        }
-
-        var filterButton = new Button
-        {
-            Content = filterIcon,
+            Content = new TextBlock
+            {
+                Text = expanded ? Strings.Get("Popup_ShowLess") : Strings.Format("Popup_ShowAll", total),
+                FontSize = 12
+            },
             Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
-            Padding = new Thickness(6, 2, 6, 2),
-            Flyout = CreateAuthorFilterFlyout(prAuthors, selectedAuthors)
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Padding = new Thickness(8, 4, 8, 4)
         };
-        ToolTipService.SetToolTip(filterButton, Strings.Get("Popup_FilterByAuthor"));
-
-        var header = new Grid { Margin = new Thickness(0, 4, 4, 0) };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.Children.Add(new TextBlock
+        toggle.Click += (_, _) =>
         {
-            Text = Strings.Get("Section_OtherPrs"),
-            FontWeight = FontWeights.SemiBold,
-            Opacity = 0.7,
-            Margin = new Thickness(8, 6, 8, 2),
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        Grid.SetColumn(filterButton, 1);
-        header.Children.Add(filterButton);
-        _list.Children.Add(header);
-    }
-
-    private MenuFlyout CreateAuthorFilterFlyout(IEnumerable<string> prAuthors, IReadOnlyCollection<string> selectedAuthors)
-    {
-        var flyout = new MenuFlyout();
-        // Selected authors without PRs stay listed so the filter can always be cleared.
-        var authors = prAuthors.Concat(selectedAuthors)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(author => author, StringComparer.CurrentCultureIgnoreCase);
-        foreach (var author in authors)
-        {
-            var item = new ToggleMenuFlyoutItem
-            {
-                Text = author,
-                IsChecked = selectedAuthors.Contains(author, StringComparer.OrdinalIgnoreCase)
-            };
-            item.Click += (_, _) =>
-            {
-                var updated = selectedAuthors.Where(a => !string.Equals(a, author, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (item.IsChecked)
-                {
-                    updated.Add(author);
-                }
-                ApplyAuthorFilter(updated);
-            };
-            flyout.Items.Add(item);
-        }
-
-        flyout.Items.Add(new MenuFlyoutSeparator());
-        var showAll = new MenuFlyoutItem { Text = Strings.Get("Popup_ShowAllAuthors"), IsEnabled = selectedAuthors.Count > 0 };
-        showAll.Click += (_, _) => ApplyAuthorFilter([]);
-        flyout.Items.Add(showAll);
-        return flyout;
-    }
-
-    private void ApplyAuthorFilter(IReadOnlyCollection<string> authors)
-    {
-        _setAuthorFilter(authors);
-        // Re-render after the flyout closes, because rendering replaces the button that owns it.
-        DispatcherQueue.TryEnqueue(() =>
-        {
+            toggleExpanded();
             if (_lastSnapshot != null)
             {
                 Render(_lastSnapshot);
             }
-        });
+        };
+        _list.Children.Add(toggle);
+    }
+
+    private void AddHeader(string text, string? note)
+    {
+        _list.Children.Add(SnapshotRows.CreateHeader(text, note));
     }
 
     private void AddRow(AppIcon icon, string title, string subtitle, string time, string url, string tooltip, int unresolvedCommentCount = 0)
     {
-        var grid = new Grid { ColumnSpacing = 10, HorizontalAlignment = HorizontalAlignment.Stretch };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _list.Children.Add(SnapshotRows.CreateRow(icon, title, subtitle, time, tooltip, unresolvedCommentCount,
+            () => { Hide(); _openUrl(url); }));
+    }
 
-        var glyph = new FontIcon
+    private static Button CreateFooterButton(AppIcon icon, string text) => new()
+    {
+        Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        Padding = new Thickness(8, 5, 8, 5),
+        Content = new StackPanel
         {
-            Glyph = Icons.GetGlyph(icon),
-            FontSize = 20,
-            Foreground = new SolidColorBrush(Icons.GetColor(icon)),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        grid.Children.Add(glyph);
-
-        var texts = new StackPanel
-        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
-                new TextBlock { Text = subtitle, FontSize = 12, Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis }
+                new FontIcon { Glyph = Icons.GetGlyph(icon), FontSize = 16, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = text, FontSize = 12, VerticalAlignment = VerticalAlignment.Center }
             }
-        };
-        Grid.SetColumn(texts, 1);
-        grid.Children.Add(texts);
-
-        if (unresolvedCommentCount > 0)
-        {
-            var comments = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 4,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new FontIcon
-                    {
-                        Glyph = Icons.GetGlyph(AppIcon.Comments),
-                        FontSize = 16,
-                        Foreground = new SolidColorBrush(Icons.GetColor(AppIcon.Comments)),
-                        VerticalAlignment = VerticalAlignment.Center
-                    },
-                    new TextBlock
-                    {
-                        Text = unresolvedCommentCount.ToString(),
-                        FontSize = 12,
-                        VerticalAlignment = VerticalAlignment.Center
-                    }
-                }
-            };
-            ToolTipService.SetToolTip(comments, Strings.Format("Popup_UnresolvedCommentsCount", unresolvedCommentCount));
-            Grid.SetColumn(comments, 2);
-            grid.Children.Add(comments);
         }
-        else
-        {
-            var timeText = new TextBlock { Text = time, FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(timeText, 2);
-            grid.Children.Add(timeText);
-        }
-
-        var btn = new Button
-        {
-            Content = grid,
-            Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Padding = new Thickness(8, 8, 8, 8)
-        };
-        ToolTipService.SetToolTip(btn, tooltip);
-        btn.Click += (_, _) => { Hide(); _openUrl(url); };
-        _list.Children.Add(btn);
-    }
+    };
 
     private static MenuFlyoutItem MenuItem(string text, AppIcon glyph, Action onClick)
     {
@@ -379,13 +297,26 @@ public sealed class TrayPopupWindow : Window
         return item;
     }
 
-    private void PopulateConnectionMenus(MenuFlyout flyout)
+    private void PopulateGearMenu(MenuFlyout flyout)
     {
         while (flyout.Items.Count > 1)
         {
-                flyout.Items.RemoveAt(1);
+            flyout.Items.RemoveAt(1);
         }
 
+        AddOnlineMenus(flyout);
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(MenuItem(Strings.Get("Menu_Exit"), AppIcon.Exit, _exit));
+    }
+
+    private void PopulateViewOnlineMenu(MenuFlyout flyout)
+    {
+        flyout.Items.Clear();
+        AddOnlineMenus(flyout);
+    }
+
+    private void AddOnlineMenus(MenuFlyout flyout)
+    {
         var connections = _getConnections();
         AddConnectionMenu(flyout, Strings.Get("Menu_OpenAzureDevOps"), AppIcon.AzureDevOps,
             connections.Where(connection => connection.Provider == IntegrationProvider.AzureDevOps),
@@ -395,9 +326,6 @@ public sealed class TrayPopupWindow : Window
         AddConnectionMenu(flyout, Strings.Get("Menu_OpenGitHub"), AppIcon.GitHub,
             connections.Where(connection => connection.Provider == IntegrationProvider.GitHub),
             connection => GitHubActionsClient.GetRepositoryUrl(connection.Repository));
-
-        flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(MenuItem(Strings.Get("Menu_Exit"), AppIcon.Exit, _exit));
     }
 
     private void AddConnectionMenu(MenuFlyout flyout, string title, AppIcon glyph,
@@ -421,75 +349,6 @@ public sealed class TrayPopupWindow : Window
             providerMenu.Items.Add(item);
         }
         flyout.Items.Add(providerMenu);
-    }
-
-    private static AppIcon BuildGlyph(BuildInfo b) =>
-        b.IsRunning ? AppIcon.Running : b.IsFailed ? AppIcon.Failed : b.IsSucceeded ? AppIcon.Ok : AppIcon.Other;
-
-    private static string? BuildEtaText(BuildInfo build)
-    {
-        var now = DateTimeOffset.Now;
-        if (build.Elapsed(now) is not { } elapsed)
-        {
-            return null;
-        }
-
-        if (build.Remaining(now) is not { } remaining)
-        {
-            return Strings.Format("Eta_Running", FormatSpan(elapsed));
-        }
-
-        if (remaining <= TimeSpan.Zero)
-        {
-            return Strings.Get("Eta_Overdue");
-        }
-
-        return remaining < TimeSpan.FromMinutes(1)
-            ? Strings.Get("Eta_LessThanMinute")
-            : Strings.Format("Eta_Left", FormatSpan(remaining));
-    }
-
-    private static string BuildTooltip(BuildInfo build)
-    {
-        var title = $"{build.Project} #{build.BuildNumber}";
-        if (!build.IsRunning || build.StartTime == null)
-        {
-            return title;
-        }
-
-        return build.TypicalDuration is { } typical
-            ? Strings.Format("Eta_Tooltip", title, Ago(build.StartTime), FormatSpan(typical), build.DurationSamples)
-            : Strings.Format("Eta_TooltipNoHistory", title, Ago(build.StartTime));
-    }
-
-    private static string FormatSpan(TimeSpan span)
-    {
-        var minutes = Math.Max(1, (int)Math.Round(span.TotalMinutes));
-        return minutes < 60
-            ? Strings.Format("Duration_Min", minutes)
-            : Strings.Format("Duration_HourMin", minutes / 60, minutes % 60);
-    }
-
-    private static string Ago(DateTimeOffset? t)
-    {
-        if (t == null)
-        {
-            return "";
-        }
-        var age = DateTimeOffset.Now - t.Value;
-        if (age < TimeSpan.FromMinutes(1))
-        {
-            return Strings.Get("Ago_Now");
-        }
-        if (age < TimeSpan.FromHours(1))
-        {
-            return Strings.Format("Ago_Min", (int)age.TotalMinutes);
-        }
-        if (age < TimeSpan.FromDays(1))
-        {
-            return Strings.Format("Ago_Hour", (int)age.TotalHours);
-        }
-        return Strings.Format("Ago_Day", (int)age.TotalDays);
     }
 
     /// <summary>Wysuwa okno na wierzch (okna aplikacji z zasobnika bywają otwierane „pod spodem”).</summary>

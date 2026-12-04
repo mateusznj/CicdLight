@@ -32,6 +32,7 @@ public sealed class TrayController : IDisposable
     private bool _refreshPending;
     private bool _updateCheckInProgress;
     private SettingsWindow? _settingsWindow;
+    private DashboardWindow? _dashboardWindow;
 
     public TrayController()
     {
@@ -42,14 +43,8 @@ public sealed class TrayController : IDisposable
             ToolTipText = "CicdLight"
         };
         _tray.ForceCreate();
-        _popup = new TrayPopupWindow(() => _ = RefreshAsync(force: true), ShowSettings,
-            () => _settings.Connections, Exit, OpenUrl,
-            () => _settings.OtherPrAuthors,
-            authors =>
-            {
-                _settings.OtherPrAuthors = [.. authors];
-                _settings.Save();
-            });
+        _popup = new TrayPopupWindow(() => _ = RefreshAsync(force: true), ShowSettings, ShowDashboard,
+            () => _settings.Connections, Exit, OpenUrl, SetOtherPrAuthors);
         _tray.TrayIcon.MessageWindow.MouseEventReceived += (_, e) =>
         {
             switch (e.MouseEvent)
@@ -235,7 +230,8 @@ public sealed class TrayController : IDisposable
                 null,
                 _settings.TrayAlertMyPrComments,
                 _settings.TrayAlertOtherPrComments,
-                _settings.ShowBuildEta);
+                _settings.ShowBuildEta,
+                OtherPrAuthorList: _settings.OtherPrAuthors.ToList());
             _settingsWindow?.RefreshConnectionStatuses();
             Notify(_snapshot);
             Update();
@@ -318,7 +314,7 @@ public sealed class TrayController : IDisposable
 
             foreach (var p in s.PullRequests.Where(p =>
                          p.UnresolvedCommentCount > _previousUnresolvedComments.GetValueOrDefault(p.Key) &&
-                         (p.IsMine ? s.AlertMyPrComments : s.AlertOtherPrComments) &&
+                         (p.IsMine ? s.AlertMyPrComments : s.AlertOtherPrComments && !s.IsHiddenByAuthorFilter(p)) &&
                          GetProjectNotifications(p.Project).UnresolvedComments))
                 Toast(Strings.Get("Toast_UnresolvedComment"),
                     Strings.Format("Toast_UnresolvedCommentText", p.Id, p.Title, p.UnresolvedCommentCount),
@@ -361,6 +357,31 @@ public sealed class TrayController : IDisposable
 
     private void Update()
     {
+        UpdateTray();
+        RenderWindows();
+    }
+
+    private void RenderWindows()
+    {
+        if (_popup.IsVisible)
+        {
+            _popup.Render(_snapshot);
+        }
+        _dashboardWindow?.Render(_snapshot);
+    }
+
+    private void SetOtherPrAuthors(IReadOnlyCollection<string> authors)
+    {
+        _settings.OtherPrAuthors = [.. authors];
+        _settings.Save();
+        _snapshot = _snapshot with { OtherPrAuthorList = _settings.OtherPrAuthors.ToList() };
+        UpdateTray();
+        // Rendering replaces the filter button that owns the open flyout, so wait until the flyout closes.
+        DispatcherQueue.GetForCurrentThread().TryEnqueue(RenderWindows);
+    }
+
+    private void UpdateTray()
+    {
         var old = _tray.Icon;
         _tray.Icon = MakeIcon(_snapshot.Health);
         DestroyIconHandle(old);
@@ -371,10 +392,6 @@ public sealed class TrayController : IDisposable
             ? Strings.Format("Tooltip_Error", _snapshot.Error)
             : Strings.Format("Tooltip_Summary", failed, reviews, _snapshot.MyPullRequestsToRevise, _snapshot.OtherPullRequestsToRevise);
         _tray.ToolTipText = text.Length > 127 ? text[..127] : text;
-        if (_popup.IsVisible)
-        {
-            _popup.Render(_snapshot);
-        }
     }
 
     private void TogglePopup()
@@ -394,6 +411,17 @@ public sealed class TrayController : IDisposable
             .Concat(_all.Releases.Where(release => release.ConnectionId == connection.Id)
                 .Select(r => (Key: r.Key, Project: r.Project, Text: r.Definition)))
             .OrderBy(i => i.Project).ThenBy(i => i.Text).ToList();
+
+    private void ShowDashboard()
+    {
+        if (_dashboardWindow == null)
+        {
+            _dashboardWindow = new DashboardWindow(OpenUrl, () => _ = RefreshAsync(force: true), ShowSettings, SetOtherPrAuthors);
+            _dashboardWindow.Closed += (_, _) => _dashboardWindow = null;
+            _dashboardWindow.Render(_snapshot);
+        }
+        TrayPopupWindow.BringToFront(_dashboardWindow);
+    }
 
     private void ShowSettings()
     {

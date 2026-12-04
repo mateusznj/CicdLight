@@ -6,8 +6,8 @@ internal static class Icons
     {
         AppIcon.Refresh => "\uE72C",
         AppIcon.Settings => "\uE713",
-        AppIcon.AzureDevOps => "\uE774",
-        AppIcon.GitHub => "\uE8A7",
+        AppIcon.AzureDevOps or AppIcon.Online => "\uE774",
+        AppIcon.GitHub or AppIcon.OpenWindow => "\uE8A7",
         AppIcon.Exit => "\uE711",
         AppIcon.Ok => "\uEC61",
         AppIcon.Failed => "\uEB90",

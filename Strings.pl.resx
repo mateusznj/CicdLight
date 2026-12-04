@@ -39,6 +39,11 @@
   <data name="Popup_Nothing" xml:space="preserve"><value>Na razie nic do pokazania.</value></data>
   <data name="Popup_FilterByAuthor" xml:space="preserve"><value>Filtruj według autora</value></data>
   <data name="Popup_ShowAllAuthors" xml:space="preserve"><value>Pokaż wszystkich autorów</value></data>
+  <data name="Popup_ViewOnline" xml:space="preserve"><value>Zobacz online</value></data>
+  <data name="Popup_OpenWindow" xml:space="preserve"><value>Otwórz okno</value></data>
+  <data name="Popup_ShowAll" xml:space="preserve"><value>Pokaż wszystkie ({0})</value></data>
+  <data name="Popup_ShowLess" xml:space="preserve"><value>Pokaż mniej</value></data>
+  <data name="Dashboard_Title" xml:space="preserve"><value>CicdLight Dashboard</value></data>
   <data name="Ago_Now" xml:space="preserve"><value>przed chwilą</value></data>
   <data name="Ago_Min" xml:space="preserve"><value>{0} min temu</value></data>
   <data name="Ago_Hour" xml:space="preserve"><value>{0} godz. temu</value></data>

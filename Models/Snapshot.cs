@@ -9,11 +9,20 @@ public record Snapshot(
     bool AlertMyPrComments = true,
     bool AlertOtherPrComments = false,
     bool ShowBuildEta = true,
-    IReadOnlyList<RepositoryInfo>? RepositoryList = null)
+    IReadOnlyList<RepositoryInfo>? RepositoryList = null,
+    IReadOnlyList<string>? OtherPrAuthorList = null)
 {
     public IReadOnlyList<ReleaseInfo> Releases => ReleaseList ?? [];
+    public IReadOnlyList<string> OtherPrAuthors => OtherPrAuthorList ?? [];
+    public IEnumerable<PullRequestInfo> OtherPullRequests => PullRequests.Where(p => !p.IsMine && !p.NeedsMyReview);
+    public IEnumerable<PullRequestInfo> VisibleOtherPullRequests => OtherPullRequests.Where(p => !IsHiddenByAuthorFilter(p));
     public int MyPullRequestsToRevise => PullRequests.Count(p => p.IsMine && p.HasUnresolvedComments);
-    public int OtherPullRequestsToRevise => PullRequests.Count(p => !p.IsMine && p.HasUnresolvedComments);
+    public int OtherPullRequestsToRevise => PullRequests.Count(p => !p.IsMine && p.HasUnresolvedComments && !IsHiddenByAuthorFilter(p));
+
+    // The author filter only narrows the "other pull requests" group; empty filter = all authors.
+    public bool IsHiddenByAuthorFilter(PullRequestInfo pullRequest) =>
+        !pullRequest.IsMine && !pullRequest.NeedsMyReview && OtherPrAuthors.Count > 0 &&
+        !OtherPrAuthors.Contains(pullRequest.Author, StringComparer.OrdinalIgnoreCase);
 
     // Only the PR groups the user chose to be alerted about.
     public int PullRequestsToRevise =>

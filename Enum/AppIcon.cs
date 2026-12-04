@@ -14,5 +14,7 @@ internal enum AppIcon
     Review,
     PullRequest,
     Comments,
-    Filter
+    Filter,
+    Online,
+    OpenWindow
 }
