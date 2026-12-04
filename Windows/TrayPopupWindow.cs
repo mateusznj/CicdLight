@@ -181,7 +181,7 @@ public sealed class TrayPopupWindow : Window
                 AddRow(AppIcon.Review, $"#{p.Id} {p.Title}", $"{p.Repository} · {p.Author}", "", p.Url, p.Project, p.UnresolvedCommentCount);
         }
 
-        var mine = s.PullRequests.Where(p => p.IsMine).Take(3).ToList();
+        var mine = s.PullRequests.Where(p => p.IsMine).ToList();
         if (mine.Count > 0)
         {
             AddHeader(Strings.Get("Section_MyPrs"), null);
