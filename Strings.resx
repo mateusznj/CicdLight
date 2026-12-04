@@ -37,6 +37,8 @@
   <data name="Section_MyPrs" xml:space="preserve"><value>My pull requests</value></data>
   <data name="Section_OtherPrs" xml:space="preserve"><value>Other pull requests</value></data>
   <data name="Popup_Nothing" xml:space="preserve"><value>Nothing to show yet.</value></data>
+  <data name="Popup_FilterByAuthor" xml:space="preserve"><value>Filter by author</value></data>
+  <data name="Popup_ShowAllAuthors" xml:space="preserve"><value>Show all authors</value></data>
   <data name="Ago_Now" xml:space="preserve"><value>just now</value></data>
   <data name="Ago_Min" xml:space="preserve"><value>{0} min ago</value></data>
   <data name="Ago_Hour" xml:space="preserve"><value>{0} h ago</value></data>

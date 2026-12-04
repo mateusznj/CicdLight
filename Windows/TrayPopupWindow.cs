@@ -22,17 +22,23 @@ public sealed class TrayPopupWindow : Window
     private readonly Func<IReadOnlyList<IntegrationConnection>> _getConnections;
     private readonly Action _exit;
     private readonly Action<string?> _openUrl;
+    private readonly Func<IReadOnlyCollection<string>> _getAuthorFilter;
+    private readonly Action<IReadOnlyCollection<string>> _setAuthorFilter;
     private readonly IntPtr _hwnd;
+    private Snapshot? _lastSnapshot;
 
     public bool IsVisible { get; private set; }
     public DateTime HiddenAtUtc { get; private set; } = DateTime.MinValue;
 
     public TrayPopupWindow(Action refresh, Action settings,
-        Func<IReadOnlyList<IntegrationConnection>> getConnections, Action exit, Action<string?> openUrl)
+        Func<IReadOnlyList<IntegrationConnection>> getConnections, Action exit, Action<string?> openUrl,
+        Func<IReadOnlyCollection<string>> getAuthorFilter, Action<IReadOnlyCollection<string>> setAuthorFilter)
     {
         _getConnections = getConnections;
         _exit = exit;
         _openUrl = openUrl;
+        _getAuthorFilter = getAuthorFilter;
+        _setAuthorFilter = setAuthorFilter;
         _hwnd = WindowNative.GetWindowHandle(this);
 
         var presenter = OverlappedPresenter.Create();
@@ -137,6 +143,7 @@ public sealed class TrayPopupWindow : Window
 
     public void Render(Snapshot s)
     {
+        _lastSnapshot = s;
         var failed = s.Builds.Count(b => b.IsFailed && !b.IsRunning);
         var reviews = s.PullRequests.Count(p => p.NeedsMyReview);
         _status.Text = s.Error == null
@@ -184,10 +191,14 @@ public sealed class TrayPopupWindow : Window
                 AddRow(AppIcon.PullRequest, $"#{p.Id} {p.Title}", p.Repository, "", p.Url, p.Project, p.UnresolvedCommentCount);
         }
 
-        var others = s.PullRequests.Where(p => !p.IsMine && !p.NeedsMyReview).Take(5).ToList();
-        if (others.Count > 0)
+        var allOthers = s.PullRequests.Where(p => !p.IsMine && !p.NeedsMyReview).ToList();
+        var authorFilter = _getAuthorFilter();
+        var others = allOthers
+            .Where(p => authorFilter.Count == 0 || authorFilter.Contains(p.Author, StringComparer.OrdinalIgnoreCase))
+            .Take(5).ToList();
+        if (allOthers.Count > 0)
         {
-            AddHeader(Strings.Get("Section_OtherPrs"), null);
+            AddOtherPrsHeader(allOthers.Select(p => p.Author), authorFilter);
         }
         foreach (var p in others)
         {
@@ -204,6 +215,86 @@ public sealed class TrayPopupWindow : Window
     {
         var tb = new TextBlock { Text = note == null ? text : $"{text} ({note})", FontWeight = FontWeights.SemiBold, Opacity = 0.7, Margin = new Thickness(8, 10, 8, 2) };
         _list.Children.Add(tb);
+    }
+
+    private void AddOtherPrsHeader(IEnumerable<string> prAuthors, IReadOnlyCollection<string> selectedAuthors)
+    {
+        var filterIcon = new FontIcon { Glyph = Icons.GetGlyph(AppIcon.Filter), FontSize = 14 };
+        // Assigning a null Foreground would make the icon invisible, so keep the inherited brush when inactive.
+        if (selectedAuthors.Count > 0)
+        {
+            filterIcon.Foreground = new SolidColorBrush(Icons.GetColor(AppIcon.Filter));
+        }
+
+        var filterButton = new Button
+        {
+            Content = filterIcon,
+            Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
+            Padding = new Thickness(6, 2, 6, 2),
+            Flyout = CreateAuthorFilterFlyout(prAuthors, selectedAuthors)
+        };
+        ToolTipService.SetToolTip(filterButton, Strings.Get("Popup_FilterByAuthor"));
+
+        var header = new Grid { Margin = new Thickness(0, 4, 4, 0) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.Children.Add(new TextBlock
+        {
+            Text = Strings.Get("Section_OtherPrs"),
+            FontWeight = FontWeights.SemiBold,
+            Opacity = 0.7,
+            Margin = new Thickness(8, 6, 8, 2),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        Grid.SetColumn(filterButton, 1);
+        header.Children.Add(filterButton);
+        _list.Children.Add(header);
+    }
+
+    private MenuFlyout CreateAuthorFilterFlyout(IEnumerable<string> prAuthors, IReadOnlyCollection<string> selectedAuthors)
+    {
+        var flyout = new MenuFlyout();
+        // Selected authors without PRs stay listed so the filter can always be cleared.
+        var authors = prAuthors.Concat(selectedAuthors)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(author => author, StringComparer.CurrentCultureIgnoreCase);
+        foreach (var author in authors)
+        {
+            var item = new ToggleMenuFlyoutItem
+            {
+                Text = author,
+                IsChecked = selectedAuthors.Contains(author, StringComparer.OrdinalIgnoreCase)
+            };
+            item.Click += (_, _) =>
+            {
+                var updated = selectedAuthors.Where(a => !string.Equals(a, author, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (item.IsChecked)
+                {
+                    updated.Add(author);
+                }
+                ApplyAuthorFilter(updated);
+            };
+            flyout.Items.Add(item);
+        }
+
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        var showAll = new MenuFlyoutItem { Text = Strings.Get("Popup_ShowAllAuthors"), IsEnabled = selectedAuthors.Count > 0 };
+        showAll.Click += (_, _) => ApplyAuthorFilter([]);
+        flyout.Items.Add(showAll);
+        return flyout;
+    }
+
+    private void ApplyAuthorFilter(IReadOnlyCollection<string> authors)
+    {
+        _setAuthorFilter(authors);
+        // Re-render after the flyout closes, because rendering replaces the button that owns it.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_lastSnapshot != null)
+            {
+                Render(_lastSnapshot);
+            }
+        });
     }
 
     private void AddRow(AppIcon icon, string title, string subtitle, string time, string url, string tooltip, int unresolvedCommentCount = 0)

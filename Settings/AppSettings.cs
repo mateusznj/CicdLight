@@ -32,6 +32,7 @@ public class AppSettings
     public bool StartWithWindows { get; set; } = false;
     public string Language { get; set; } = "";                 // "" = system, "en", "pl"
     public List<string> WatchedItems { get; set; } = [];   // keys of watched pipelines/releases; empty = all
+    public List<string> OtherPrAuthors { get; set; } = [];  // authors shown in "other pull requests"; empty = all
     public Dictionary<string, ProjectNotificationSettings> ProjectNotifications { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     [System.Text.Json.Serialization.JsonIgnore]

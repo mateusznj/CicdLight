@@ -13,5 +13,6 @@ internal enum AppIcon
     Other,
     Review,
     PullRequest,
-    Comments
+    Comments,
+    Filter
 }

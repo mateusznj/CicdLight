@@ -15,6 +15,7 @@ internal static class Icons
         AppIcon.Other => "\uE91F",
         AppIcon.Review or AppIcon.PullRequest => "\uE8F4",
         AppIcon.Comments => "\uE8BD",
+        AppIcon.Filter => "\uE71C",
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "Unknown application icon.")
     };
 
@@ -25,6 +26,7 @@ internal static class Icons
         AppIcon.Running => Windows.UI.Color.FromArgb(255, 52, 152, 219),
         AppIcon.Review => Windows.UI.Color.FromArgb(255, 241, 196, 15),
         AppIcon.Comments => Windows.UI.Color.FromArgb(255, 241, 150, 15),
+        AppIcon.Filter => Windows.UI.Color.FromArgb(255, 52, 152, 219),
         _ => Windows.UI.Color.FromArgb(255, 150, 150, 150)
     };
 }

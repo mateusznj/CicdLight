@@ -43,7 +43,13 @@ public sealed class TrayController : IDisposable
         };
         _tray.ForceCreate();
         _popup = new TrayPopupWindow(() => _ = RefreshAsync(force: true), ShowSettings,
-            () => _settings.Connections, Exit, OpenUrl);
+            () => _settings.Connections, Exit, OpenUrl,
+            () => _settings.OtherPrAuthors,
+            authors =>
+            {
+                _settings.OtherPrAuthors = [.. authors];
+                _settings.Save();
+            });
         _tray.TrayIcon.MessageWindow.MouseEventReceived += (_, e) =>
         {
             switch (e.MouseEvent)
