@@ -37,7 +37,7 @@ CicdLight to niewielka aplikacja, która pozwala śledzić buildy i pull request
 |---|---|---|
 | ![Zielona ikona statusu](Assets/tray-status-ok.svg) | **Zielony - OK** | Brak aktywnego builda i problemów z PR-ami. |
 | ![Niebieska ikona statusu](Assets/tray-status-running.svg) | **Niebieski - build w toku** | Trwa build lub wydanie. |
-| ![Żółta ikona statusu](Assets/tray-status-warning.svg) | **Żółty - review lub komentarze** | PR oczekuje na Twoje review albo ma nierozwiązane komentarze. |
+| ![Żółta ikona statusu](Assets/tray-status-warning.svg) | **Żółty - review, komentarze lub ostrzeżenie** | PR oczekuje na Twoje review albo ma nierozwiązane komentarze, albo build lub wydanie zakończyło się z ostrzeżeniem. |
 | ![Czerwona ikona statusu](Assets/tray-status-failed.svg) | **Czerwony - niepowodzenie** | Build lub wydanie zakończyło się niepowodzeniem. |
 | ![Szara ikona statusu](Assets/tray-status-unknown.svg) | **Szary - brak danych** | Brak konfiguracji lub błąd pobierania statusu. |
 
@@ -55,7 +55,7 @@ CicdLight to niewielka aplikacja, która pozwala śledzić buildy i pull request
 
 ### Pobieranie i instalacja
 
-Nowości w wersji 1.4.0 opisano w [informacjach o wydaniu](RELEASE_NOTES_v1.4.0.md).
+Nowości w wersji 1.4.1 opisano w [informacjach o wydaniu](RELEASE_NOTES_v1.4.1.md).
 
 1. Przejdź do [najnowszego wydania (GitHub Releases)](https://github.com/mateusznj/CicdLight/releases/latest).
 2. Pobierz odpowiedni instalator z sekcji **Assets** i uruchom go.
@@ -115,7 +115,7 @@ CicdLight is a lightweight Windows system tray app for monitoring Azure DevOps b
 |---|---|---|
 | ![Green status icon](Assets/tray-status-ok.svg) | **Green - OK** | No active builds or PR issues. |
 | ![Blue status icon](Assets/tray-status-running.svg) | **Blue - build in progress** | A build or release is running. |
-| ![Yellow status icon](Assets/tray-status-warning.svg) | **Yellow - review or comments** | A PR is awaiting your review or has unresolved comments. |
+| ![Yellow status icon](Assets/tray-status-warning.svg) | **Yellow - review, comments or warning** | A PR is awaiting your review or has unresolved comments, or a build or release finished with a warning. |
 | ![Red status icon](Assets/tray-status-failed.svg) | **Red - failed** | A build or release has failed. |
 | ![Gray status icon](Assets/tray-status-unknown.svg) | **Gray - no status** | No configuration or a status retrieval error. |
 
@@ -133,7 +133,7 @@ CicdLight is a lightweight Windows system tray app for monitoring Azure DevOps b
 
 ### Download and installation
 
-See the [v1.4.0 release notes](RELEASE_NOTES_v1.4.0.md) for what's new.
+See the [v1.4.1 release notes](RELEASE_NOTES_v1.4.1.md) for what's new.
 
 1. Open the [latest GitHub Release](https://github.com/mateusznj/CicdLight/releases/latest).
 2. Download the appropriate installer from **Assets** and run it.
