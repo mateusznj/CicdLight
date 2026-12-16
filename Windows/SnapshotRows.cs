@@ -163,10 +163,10 @@ internal static class SnapshotRows
     }
 
     public static AppIcon BuildGlyph(BuildInfo b) =>
-        b.IsRunning ? AppIcon.Running : b.IsFailed ? AppIcon.Failed : b.IsSucceeded ? AppIcon.Ok : AppIcon.Other;
+        b.IsRunning ? AppIcon.Running : b.IsFailed ? AppIcon.Failed : b.IsWarning ? AppIcon.Warning : b.IsSucceeded ? AppIcon.Ok : AppIcon.Other;
 
     public static AppIcon ReleaseGlyph(ReleaseInfo r) =>
-        r.IsRunning ? AppIcon.Running : r.IsFailed ? AppIcon.Failed : AppIcon.Ok;
+        r.IsRunning ? AppIcon.Running : r.IsFailed ? AppIcon.Failed : r.IsWarning ? AppIcon.Warning : AppIcon.Ok;
 
     public static string? BuildEtaText(BuildInfo build)
     {

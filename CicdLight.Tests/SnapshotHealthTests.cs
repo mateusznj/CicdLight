@@ -18,6 +18,17 @@ public sealed class SnapshotHealthTests
         Assert.Equal(expected, Create(Pr(isMine, 2), alertMine, alertOther).Health);
     }
 
+    [Theory]
+    [InlineData("partiallySucceeded", Health.Warning)]
+    [InlineData("failed", Health.Failed)]
+    [InlineData("succeeded", Health.Ok)]
+    public void Health_MapsBuildResult(string result, Health expected)
+    {
+        var build = new BuildInfo(1, "P", "D", "main", "1", "completed", result, "u", "");
+
+        Assert.Equal(expected, new Snapshot([build], [], null).Health);
+    }
+
     [Fact]
     public void Counters_SplitMineAndOther()
     {

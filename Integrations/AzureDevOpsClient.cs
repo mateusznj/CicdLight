@@ -130,10 +130,11 @@ public sealed class AzureDevOpsClient : IIntegrationClient
             return latest.GroupBy(d => d.Definition).Select(g =>
             {
                 var top = g.OrderByDescending(d => d.ReleaseId).First();
-                var failed = g.Any(d => d.Status is "failed" or "partiallySucceeded");
+                var failed = g.Any(d => d.Status == "failed");
+                                var warning = !failed && g.Any(d => d.Status == "partiallySucceeded");
                 var running = g.Any(d => d.Status == "inProgress");
                 var url = $"{_connection.OrganizationUrl}/{Uri.EscapeDataString(project)}/_releaseProgress?releaseId={top.ReleaseId}&_a=release-pipeline-progress";
-                return new ReleaseInfo(project, g.Key, top.Release, failed, running, url, _connection.Id);
+                return new ReleaseInfo(project, g.Key, top.Release, failed, running, url, _connection.Id, warning);
             }).ToList();
         }
         catch (HttpRequestException) { return []; }   // project without Releases

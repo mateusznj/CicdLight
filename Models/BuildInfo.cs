@@ -6,7 +6,8 @@ public record BuildInfo(
     DateTimeOffset? StartTime = null, DateTimeOffset? FinishTime = null, TimeSpan? TypicalDuration = null, int DurationSamples = 0)
 {
     public bool IsRunning => Status is "inProgress" or "notStarted";
-    public bool IsFailed => Result is "failed" or "partiallySucceeded";
+    public bool IsFailed => Result == "failed";
+    public bool IsWarning => Result == "partiallySucceeded";
     public bool IsSucceeded => Result == "succeeded";
     public TimeSpan? Duration => StartTime.HasValue && FinishTime.HasValue && FinishTime > StartTime ? FinishTime - StartTime : null;
 

@@ -9,6 +9,7 @@ internal enum AppIcon
     Exit,
     Ok,
     Failed,
+    Warning,
     Running,
     Other,
     Review,
