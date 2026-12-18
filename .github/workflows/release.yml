@@ -30,7 +30,8 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $changedFiles = @(git diff --name-only --diff-filter=AM $env:BEFORE $env:GITHUB_SHA -- 'RELEASE_NOTES/RELEASE_NOTES_v*.md')
+          # No pathspec here: it would hide the rename sources and make moved files look added.
+          $changedFiles = @(git diff --name-only --diff-filter=AM -M $env:BEFORE $env:GITHUB_SHA)
           if ($LASTEXITCODE -ne 0) {
             throw 'Could not identify changed release notes.'
           }
