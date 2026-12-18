@@ -113,9 +113,20 @@ public sealed class AzureDevOpsClient : IIntegrationClient
         try
         {
             var vsrm = _connection.OrganizationUrl.Replace("https://dev.azure.com", "https://vsrm.dev.azure.com", StringComparison.OrdinalIgnoreCase);
-            var json = await GetAsync($"{vsrm}/{Uri.EscapeDataString(project)}/_apis/release/deployments?$top=200&queryOrder=descending&{Api}", ct);
+            var projectUrl = $"{vsrm}/{Uri.EscapeDataString(project)}/_apis/release";
 
-            var latest = json.GetProperty("value").EnumerateArray()
+            // A single project-wide query with $top would hide definitions that have no recent deployments.
+            var definitions = await GetAsync($"{projectUrl}/definitions?{Api}", ct);
+            var definitionIds = definitions.GetProperty("value").EnumerateArray()
+                .Select(d => d.GetProperty("id").GetInt32())
+                .ToList();
+
+            var deploymentTasks = definitionIds.Select(id =>
+                GetAsync($"{projectUrl}/deployments?definitionId={id}&$top=50&queryOrder=descending&{Api}", ct));
+            var deployments = await Task.WhenAll(deploymentTasks);
+
+            var latest = deployments
+                .SelectMany(json => json.GetProperty("value").EnumerateArray())
                 .Select(d => new
                 {
                     Definition = d.GetProperty("releaseDefinition").GetProperty("name").GetString() ?? "?",
