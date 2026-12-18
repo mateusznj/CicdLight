@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - RELEASE_NOTES_v*.md
+      - RELEASE_NOTES/RELEASE_NOTES_v*.md
 
 permissions:
   contents: read
@@ -30,17 +30,17 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $changedFiles = @(git diff --name-only $env:BEFORE $env:GITHUB_SHA -- 'RELEASE_NOTES_v*.md')
+          $changedFiles = @(git diff --name-only --diff-filter=AM $env:BEFORE $env:GITHUB_SHA -- 'RELEASE_NOTES/RELEASE_NOTES_v*.md')
           if ($LASTEXITCODE -ne 0) {
             throw 'Could not identify changed release notes.'
           }
 
-          $releaseNotes = @($changedFiles | Where-Object { $_ -match '^RELEASE_NOTES_v\d+\.\d+\.\d+\.md$' })
+          $releaseNotes = @($changedFiles | Where-Object { $_ -match '^RELEASE_NOTES/RELEASE_NOTES_v\d+\.\d+\.\d+\.md$' })
           if ($releaseNotes.Count -ne 1 -or -not (Test-Path $releaseNotes[0])) {
-            throw 'A release push must add or update exactly one RELEASE_NOTES_vX.Y.Z.md file.'
+            throw 'A release push must add or update exactly one RELEASE_NOTES/RELEASE_NOTES_vX.Y.Z.md file.'
           }
 
-          $tag = [regex]::Match($releaseNotes[0], '^RELEASE_NOTES_(v\d+\.\d+\.\d+)\.md$').Groups[1].Value
+          $tag = [regex]::Match($releaseNotes[0], '^RELEASE_NOTES/RELEASE_NOTES_(v\d+\.\d+\.\d+)\.md$').Groups[1].Value
           $version = $tag.TrimStart('v')
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {

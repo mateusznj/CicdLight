@@ -44,7 +44,7 @@ Status: zrealizowane (zadania 1 i 2). Odstępstwo: historia czasów nie jest trz
 
 - [ ] Projekt testowy (xUnit) - w repo go jeszcze nie ma.
 - [ ] Testy: `BuildEtaEstimator` (mediana, fallback, brak próbek, overdue) oraz `Snapshot.Health` dla kombinacji opcji moje/other.
-- [ ] Aktualizacja [README.md](README.md), [ROADMAP.md](ROADMAP.md) (wiersz „Szacowany czas builda") i nowych `RELEASE_NOTES`.
+- [ ] Aktualizacja [README.md](README.md), [ROADMAP.md](ROADMAP.md) (wiersz „Szacowany czas builda") i nowych plików w folderze `RELEASE_NOTES`.
 
 ## Kolejność
 
