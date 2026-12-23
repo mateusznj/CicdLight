@@ -74,7 +74,8 @@ public sealed class DashboardWindow : Window
 
         AddSection(Strings.Get("Section_Releases"),
             s.Releases.OrderByDescending(r => r.IsFailed).ThenByDescending(r => r.IsRunning).ToList(),
-            r => AddRow(SnapshotRows.ReleaseGlyph(r), r.Definition, r.ReleaseName, "", r.Url, r.Project));
+            r => AddRow(SnapshotRows.ReleaseGlyph(r), r.Definition, r.ReleaseName, SnapshotRows.Ago(r.LastDeployTime), r.Url, r.Project,
+                            environments: r.Environments));
 
         AddSection(Strings.Get("Section_Review"), s.PullRequests.Where(p => p.NeedsMyReview).ToList(),
             p => AddRow(AppIcon.Review, $"#{p.Id} {p.Title}", $"{p.Repository} · {p.Author}", "", p.Url, p.Project, p.UnresolvedCommentCount));
@@ -120,6 +121,7 @@ public sealed class DashboardWindow : Window
         }
     }
 
-    private void AddRow(AppIcon icon, string title, string subtitle, string time, string url, string tooltip, int unresolvedCommentCount = 0) =>
-        _list.Children.Add(SnapshotRows.CreateRow(icon, title, subtitle, time, tooltip, unresolvedCommentCount, () => _openUrl(url)));
+    private void AddRow(AppIcon icon, string title, string subtitle, string time, string url, string tooltip, int unresolvedCommentCount = 0,
+        IReadOnlyList<ReleaseEnvironmentInfo>? environments = null) =>
+        _list.Children.Add(SnapshotRows.CreateRow(icon, title, subtitle, time, tooltip, unresolvedCommentCount, () => _openUrl(url), environments));
 }

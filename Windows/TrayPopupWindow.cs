@@ -186,7 +186,8 @@ public sealed class TrayPopupWindow : Window
         }
         foreach (var r in releases)
         {
-                AddRow(SnapshotRows.ReleaseGlyph(r), r.Definition, r.ReleaseName, "", r.Url, r.Project);
+                AddRow(SnapshotRows.ReleaseGlyph(r), r.Definition, r.ReleaseName, SnapshotRows.Ago(r.LastDeployTime), r.Url, r.Project,
+                                environments: r.Environments);
         }
 
         var review = s.PullRequests.Where(p => p.NeedsMyReview).Take(5).ToList();
@@ -266,10 +267,11 @@ public sealed class TrayPopupWindow : Window
         _list.Children.Add(SnapshotRows.CreateHeader(text, note));
     }
 
-    private void AddRow(AppIcon icon, string title, string subtitle, string time, string url, string tooltip, int unresolvedCommentCount = 0)
+    private void AddRow(AppIcon icon, string title, string subtitle, string time, string url, string tooltip, int unresolvedCommentCount = 0,
+        IReadOnlyList<ReleaseEnvironmentInfo>? environments = null)
     {
         _list.Children.Add(SnapshotRows.CreateRow(icon, title, subtitle, time, tooltip, unresolvedCommentCount,
-            () => { Hide(); _openUrl(url); }));
+            () => { Hide(); _openUrl(url); }, environments));
     }
 
     private static Button CreateFooterButton(AppIcon icon, string text) => new()

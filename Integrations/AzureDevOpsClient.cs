@@ -116,10 +116,12 @@ public sealed class AzureDevOpsClient : IIntegrationClient
             var projectUrl = $"{vsrm}/{Uri.EscapeDataString(project)}/_apis/release";
 
             // A single project-wide query with $top would hide definitions that have no recent deployments.
-            var definitions = await GetAsync($"{projectUrl}/definitions?{Api}", ct);
+            var definitions = await GetAsync($"{projectUrl}/definitions?$expand=environments&{Api}", ct);
             var definitionIds = definitions.GetProperty("value").EnumerateArray()
                 .Select(d => d.GetProperty("id").GetInt32())
                 .ToList();
+            var definitionEnvironments = definitions.GetProperty("value").EnumerateArray()
+                .ToDictionary(d => d.GetProperty("id").GetInt32(), GetEnvironmentNames);
 
             var deploymentTasks = definitionIds.Select(id =>
                 GetAsync($"{projectUrl}/deployments?definitionId={id}&$top=50&queryOrder=descending&{Api}", ct));
@@ -129,11 +131,13 @@ public sealed class AzureDevOpsClient : IIntegrationClient
                 .SelectMany(json => json.GetProperty("value").EnumerateArray())
                 .Select(d => new
                 {
+                    DefinitionId = d.GetProperty("releaseDefinition").GetProperty("id").GetInt32(),
                     Definition = d.GetProperty("releaseDefinition").GetProperty("name").GetString() ?? "?",
                     Env = d.GetProperty("releaseEnvironment").GetProperty("name").GetString() ?? "",
                     Release = d.GetProperty("release").GetProperty("name").GetString() ?? "",
                     ReleaseId = d.GetProperty("release").GetProperty("id").GetInt32(),
-                    Status = d.GetProperty("deploymentStatus").GetString() ?? ""
+                    Status = d.GetProperty("deploymentStatus").GetString() ?? "",
+                    Time = ParseDeploymentTime(d)
                 })
                 .GroupBy(d => (d.Definition, d.Env))
                 .Select(g => g.First());
@@ -142,13 +146,53 @@ public sealed class AzureDevOpsClient : IIntegrationClient
             {
                 var top = g.OrderByDescending(d => d.ReleaseId).First();
                 var failed = g.Any(d => d.Status == "failed");
-                                var warning = !failed && g.Any(d => d.Status == "partiallySucceeded");
+                var warning = !failed && g.Any(d => d.Status == "partiallySucceeded");
                 var running = g.Any(d => d.Status == "inProgress");
                 var url = $"{_connection.OrganizationUrl}/{Uri.EscapeDataString(project)}/_releaseProgress?releaseId={top.ReleaseId}&_a=release-pipeline-progress";
-                return new ReleaseInfo(project, g.Key, top.Release, failed, running, url, _connection.Id, warning);
+                var healthByEnvironment = g.ToDictionary(d => d.Env, d => ToHealth(d.Status));
+                var environmentNames = definitionEnvironments.TryGetValue(top.DefinitionId, out var names) && names.Count > 0
+                    ? names
+                    : healthByEnvironment.Keys.ToList();
+                var environments = environmentNames
+                    .Select(name => new ReleaseEnvironmentInfo(name, healthByEnvironment.GetValueOrDefault(name, Health.Unknown)))
+                    .ToList();
+                var lastDeployTime = g.Max(d => d.Time);
+                return new ReleaseInfo(project, g.Key, top.Release, failed, running, url, _connection.Id, warning, lastDeployTime, environments);
             }).ToList();
         }
         catch (HttpRequestException) { return []; }   // project without Releases
+    }
+
+    private static List<string> GetEnvironmentNames(JsonElement definition) =>
+        definition.TryGetProperty("environments", out var environments) && environments.ValueKind == JsonValueKind.Array
+            ? environments.EnumerateArray()
+                .OrderBy(e => e.TryGetProperty("rank", out var rank) && rank.ValueKind == JsonValueKind.Number ? rank.GetInt32() : int.MaxValue)
+                .Select(e => e.GetProperty("name").GetString() ?? "")
+                .Where(name => name.Length > 0)
+                .ToList()
+            : [];
+
+    private static Health ToHealth(string deploymentStatus) => deploymentStatus switch
+    {
+        "succeeded" => Health.Ok,
+        "partiallySucceeded" => Health.Warning,
+        "failed" => Health.Failed,
+        "inProgress" => Health.Running,
+        _ => Health.Unknown
+    };
+
+    // In-progress deployments report completedOn as 0001-01-01, so values before 2000 are treated as missing.
+    private static DateTimeOffset? ParseDeploymentTime(JsonElement deployment)
+    {
+        foreach (var name in new[] { "completedOn", "startedOn", "queuedOn" })
+        {
+            if (ParseTimeProperty(deployment, name) is { } time && time.Year >= 2000)
+            {
+                return time;
+            }
+        }
+
+        return null;
     }
 
     private ProjectNotificationSettings? GetProjectSettings(string project) =>

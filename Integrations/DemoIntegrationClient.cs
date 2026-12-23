@@ -32,8 +32,12 @@ public sealed class DemoIntegrationClient : IIntegrationClient
         ];
         List<ReleaseInfo> releases =
         [
-            new("SampleApp", "RELEASE SampleApp", "2026.11.1 · RELEASE_1", false, false, "https://example.com/r/1"),
-            new("SampleApp", "DEVELOPMENT SampleApp", "2026.11.1 · v1.2.0", false, false, "https://example.com/r/2")
+            new("SampleApp", "RELEASE SampleApp", "2026.11.1 · RELEASE_1", false, false, "https://example.com/r/1",
+                LastDeployTime: now.AddHours(-3),
+                EnvironmentList: [new("DEV", Health.Ok), new("TEST", Health.Ok), new("STAGE", Health.Ok), new("PROD", Health.Unknown)]),
+            new("SampleApp", "DEVELOPMENT SampleApp", "2026.11.1 · v1.2.0", false, false, "https://example.com/r/2",
+                LastDeployTime: now.AddMinutes(-25),
+                EnvironmentList: [new("DEV", Health.Ok), new("TEST", Health.Ok)])
         ];
         return Task.FromResult(new Snapshot(builds, pullRequests, null, releases));
     }

@@ -17,7 +17,7 @@ internal static class SnapshotRows
     };
 
     public static Button CreateRow(AppIcon icon, string title, string subtitle, string time, string tooltip,
-        int unresolvedCommentCount, Action onClick)
+        int unresolvedCommentCount, Action onClick, IReadOnlyList<ReleaseEnvironmentInfo>? environments = null)
     {
         var grid = new Grid { ColumnSpacing = 10, HorizontalAlignment = HorizontalAlignment.Stretch };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -41,6 +41,11 @@ internal static class SnapshotRows
                 new TextBlock { Text = subtitle, FontSize = 12, Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis }
             }
         };
+        if (environments is { Count: > 0 })
+        {
+            texts.Children.Add(CreateEnvironmentBar(environments));
+        }
+
         Grid.SetColumn(texts, 1);
         grid.Children.Add(texts);
 
@@ -91,6 +96,38 @@ internal static class SnapshotRows
         button.Click += (_, _) => onClick();
         return button;
     }
+
+    /// <summary>Segmentowy pasek postępu: jeden segment na środowisko release'u, kolorowany wg stanu ostatniego deploymentu.</summary>
+    private static Grid CreateEnvironmentBar(IReadOnlyList<ReleaseEnvironmentInfo> environments)
+    {
+        var bar = new Grid { ColumnSpacing = 3, Margin = new Thickness(0, 4, 0, 0) };
+        for (var index = 0; index < environments.Count; index++)
+        {
+            var environment = environments[index];
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var segment = new Border
+            {
+                Height = 5,
+                CornerRadius = new CornerRadius(2),
+                Background = new SolidColorBrush(Icons.GetColor(EnvironmentGlyph(environment.Health))),
+                Opacity = environment.Health == Health.Unknown ? 0.35 : 1
+            };
+            ToolTipService.SetToolTip(segment, environment.Name);
+            Grid.SetColumn(segment, index);
+            bar.Children.Add(segment);
+        }
+
+        return bar;
+    }
+
+    private static AppIcon EnvironmentGlyph(Health health) => health switch
+    {
+        Health.Ok => AppIcon.Ok,
+        Health.Running => AppIcon.Running,
+        Health.Warning => AppIcon.Warning,
+        Health.Failed => AppIcon.Failed,
+        _ => AppIcon.Other
+    };
 
     /// <summary>Nagłówek sekcji „Other pull requests” z licznikiem i przyciskiem filtra autorów.</summary>
     public static Grid CreateOtherPrsHeader(IEnumerable<string> prAuthors, IReadOnlyCollection<string> selectedAuthors,
