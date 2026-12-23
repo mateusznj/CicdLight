@@ -25,6 +25,13 @@
 - Wszystkie pliki (`.cs`, `.resx`, `.md`) w UTF-8 bez BOM.
 - Nie używaj `Set-Content` w PowerShell do edycji plików z polskimi znakami; użyj narzędzi edycji lub `UTF8Encoding($false)`.
 
+## Końce linii
+- Repozytorium ma `core.autocrlf=true`: w indeksie jest LF, a w katalogu roboczym pliki mają mieć wyłącznie CRLF.
+- Nie dopuszczaj do mieszanych końców linii w jednym pliku (Visual Studio wtedy pyta „Inconsistent Line Endings”). Nowe i edytowane linie zapisuj w CRLF, zgodnie z resztą pliku.
+- Nowe pliki twórz z CRLF; nie normalizuj końców linii w plikach, których zadanie nie dotyczy.
+- Do edycji używaj narzędzi edycji plików (zachowują styl końców linii); nie przepisuj plików skryptami, które zamieniają CRLF na LF lub odwrotnie.
+- Po zmianach sprawdź `git ls-files --eol`: w kolumnie `w/` nie powinno być wartości `mixed`.
+
 ## Weryfikacja
 - Po zmianach uruchom `dotnet build CicdLight.slnx` i upewnij się, że kończy się bez błędów.
 
