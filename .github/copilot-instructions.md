@@ -27,6 +27,7 @@
 
 ## Końce linii
 - Repozytorium ma `core.autocrlf=true`: w indeksie jest LF, a w katalogu roboczym pliki mają mieć wyłącznie CRLF.
+- Reguła jest wymuszona w `.editorconfig` (`end_of_line = crlf`, `charset = utf-8`).
 - Nie dopuszczaj do mieszanych końców linii w jednym pliku (Visual Studio wtedy pyta „Inconsistent Line Endings”). Nowe i edytowane linie zapisuj w CRLF, zgodnie z resztą pliku.
 - Nowe pliki twórz z CRLF; nie normalizuj końców linii w plikach, których zadanie nie dotyczy.
 - Do edycji używaj narzędzi edycji plików (zachowują styl końców linii); nie przepisuj plików skryptami, które zamieniają CRLF na LF lub odwrotnie.
