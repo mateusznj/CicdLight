@@ -16,6 +16,7 @@
     <Compile Include="..\Models\Snapshot.cs" />
     <Compile Include="..\Enums\Health.cs" />
     <Compile Include="..\Integrations\BuildEtaEstimator.cs" />
+    <Compile Include="..\Integrations\UpdateAssetSelector.cs" />
   </ItemGroup>
 
   <ItemGroup>

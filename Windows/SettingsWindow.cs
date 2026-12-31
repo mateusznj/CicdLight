@@ -34,6 +34,7 @@ public sealed class SettingsWindow : Window
     private AppSettings _s;
     private readonly Action _onSaved;
     private readonly Action _testNotification;
+    private readonly Func<UpdateCheckResult, Task> _installUpdate;
     private readonly Func<IntegrationConnection, IReadOnlyList<(string Key, string Project, string Text)>> _getPipelineItems;
     private readonly Func<IntegrationConnection, IReadOnlyList<string>> _getProjects;
     private readonly Func<IntegrationConnection, IReadOnlyList<RepositoryInfo>> _getRepositories;
@@ -44,11 +45,13 @@ public sealed class SettingsWindow : Window
         Func<IntegrationConnection, IReadOnlyList<(string Key, string Project, string Text)>> getPipelineItems,
         Func<IntegrationConnection, IReadOnlyList<string>> getProjects,
         Func<IntegrationConnection, IReadOnlyList<RepositoryInfo>> getRepositories,
-        Action testNotification)
+        Action testNotification,
+        Func<UpdateCheckResult, Task> installUpdate)
     {
         _s = settings;
         _onSaved = onSaved;
         _testNotification = testNotification;
+        _installUpdate = installUpdate;
         _getPipelineItems = getPipelineItems;
         _getProjects = getProjects;
         _getRepositories = getRepositories;
@@ -235,14 +238,23 @@ public sealed class SettingsWindow : Window
                 {
                     Title = Strings.Get("Update_AvailableTitle"),
                     Content = Strings.Format("Update_AvailableText", result.CurrentVersion, result.LatestVersion),
-                    PrimaryButtonText = Strings.Get("Update_OpenRelease"),
+                    PrimaryButtonText = result.InstallerUrl == null
+                        ? Strings.Get("Update_OpenRelease")
+                        : Strings.Get("Update_Install"),
                     CloseButtonText = Strings.Get("Button_Cancel"),
                     DefaultButton = ContentDialogButton.Primary,
                     XamlRoot = _aboutPage.XamlRoot
                 };
                 if (await dialog.ShowAsync() == ContentDialogResult.Primary)
                 {
-                    OpenUrl(result.ReleaseUrl);
+                    if (result.InstallerUrl == null)
+                    {
+                        OpenUrl(result.ReleaseUrl);
+                    }
+                    else
+                    {
+                        await _installUpdate(result);
+                    }
                 }
             }
             else

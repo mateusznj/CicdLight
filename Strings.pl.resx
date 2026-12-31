@@ -59,6 +59,13 @@
   <data name="About_CheckUpdates" xml:space="preserve"><value>Sprawdź aktualizacje</value></data>
   <data name="Update_AvailableTitle" xml:space="preserve"><value>Dostępna aktualizacja</value></data>
   <data name="Update_AvailableText" xml:space="preserve"><value>Zainstalowana: {0}. Najnowsze wydanie: {1}.</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Zainstaluj aktualizację</value></data>
+  <data name="Update_InstallPrompt" xml:space="preserve"><value>Wersja {0} jest dostępna. Pobrać ją i zainstalować teraz?</value></data>
+  <data name="Update_InstallingTitle" xml:space="preserve"><value>Instalowanie aktualizacji</value></data>
+  <data name="Update_InstallingText" xml:space="preserve"><value>Pobieranie instalatora. CicdLight zamknie się po rozpoczęciu instalacji.</value></data>
+  <data name="Update_InvalidInstallerUrl" xml:space="preserve"><value>Adres instalatora jest nieprawidłowy lub niezaufany.</value></data>
+  <data name="Update_EmptyInstaller" xml:space="preserve"><value>Pobrany instalator jest pusty.</value></data>
+  <data name="Update_InstallerStartFailed" xml:space="preserve"><value>System Windows nie mógł uruchomić instalatora.</value></data>
   <data name="Update_OpenRelease" xml:space="preserve"><value>Otwórz wydanie</value></data>
   <data name="Update_CurrentTitle" xml:space="preserve"><value>Masz aktualną wersję</value></data>
   <data name="Update_CurrentText" xml:space="preserve"><value>Zainstalowana: {0}. Najnowsze wydanie: {1}.</value></data>

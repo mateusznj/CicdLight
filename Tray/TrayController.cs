@@ -11,6 +11,10 @@ namespace CicdLight;
 
 public sealed class TrayController : IDisposable
 {
+    private const uint MessageBoxYesNo = 0x00000004;
+    private const uint MessageBoxQuestion = 0x00000020;
+    private const uint MessageBoxTopmost = 0x00040000;
+    private const int MessageBoxYes = 6;
     private static readonly TimeSpan TestNotificationInterval = TimeSpan.FromSeconds(6);
     private bool _testNotificationsRunning;
     private readonly TaskbarIcon _tray;
@@ -151,6 +155,10 @@ public sealed class TrayController : IDisposable
                     Strings.Format("Update_AvailableText", result.CurrentVersion, result.LatestVersion),
                     result.ReleaseUrl,
                     ToastIcon.Info);
+                if (result.InstallerUrl != null && ConfirmUpdateInstallation(result.LatestVersion))
+                {
+                    await InstallUpdateAsync(result);
+                }
             }
         }
         catch (HttpRequestException)
@@ -431,7 +439,7 @@ public sealed class TrayController : IDisposable
             _settings = AppSettings.Load();
             ApplySettings();
             _settingsWindow?.UpdateSettings(_settings);
-        }, GetPipelineItems, GetProjects, GetRepositories, () => _ = ShowTestNotificationsAsync());
+        }, GetPipelineItems, GetProjects, GetRepositories, () => _ = ShowTestNotificationsAsync(), InstallUpdateAsync);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         TrayPopupWindow.BringToFront(_settingsWindow);
     }
@@ -502,6 +510,52 @@ public sealed class TrayController : IDisposable
         }
     }
 
+    private static bool ConfirmUpdateInstallation(string version) =>
+        MessageBox(
+            IntPtr.Zero,
+            Strings.Format("Update_InstallPrompt", version),
+            Strings.Get("Update_AvailableTitle"),
+            MessageBoxYesNo | MessageBoxQuestion | MessageBoxTopmost) == MessageBoxYes;
+
+    private async Task InstallUpdateAsync(UpdateCheckResult result)
+    {
+        if (result.InstallerUrl == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Toast(Strings.Get("Update_InstallingTitle"), Strings.Get("Update_InstallingText"), result.ReleaseUrl, ToastIcon.Info);
+            await UpdateInstaller.DownloadAndStartAsync(result.InstallerUrl, CancellationToken.None);
+            Exit();
+        }
+        catch (HttpRequestException ex)
+        {
+            Toast(Strings.Get("Update_ErrorTitle"), Strings.Format("Update_ErrorText", ex.Message), result.ReleaseUrl, ToastIcon.Info);
+        }
+        catch (TaskCanceledException ex)
+        {
+            Toast(Strings.Get("Update_ErrorTitle"), Strings.Format("Update_ErrorText", ex.Message), result.ReleaseUrl, ToastIcon.Info);
+        }
+        catch (IOException ex)
+        {
+            Toast(Strings.Get("Update_ErrorTitle"), Strings.Format("Update_ErrorText", ex.Message), result.ReleaseUrl, ToastIcon.Info);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Toast(Strings.Get("Update_ErrorTitle"), Strings.Format("Update_ErrorText", ex.Message), result.ReleaseUrl, ToastIcon.Info);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Toast(Strings.Get("Update_ErrorTitle"), Strings.Format("Update_ErrorText", ex.Message), result.ReleaseUrl, ToastIcon.Info);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Toast(Strings.Get("Update_ErrorTitle"), Strings.Format("Update_ErrorText", ex.Message), result.ReleaseUrl, ToastIcon.Info);
+        }
+    }
+
     private static Icon MakeIcon(Health health)
     {
         var color = health switch
@@ -537,6 +591,9 @@ public sealed class TrayController : IDisposable
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(IntPtr hIcon);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
+    private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
     private static void DestroyIconHandle(Icon? icon)
     {

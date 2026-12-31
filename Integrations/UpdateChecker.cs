@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace CicdLight;
@@ -19,6 +20,9 @@ public static class UpdateChecker
         var release = document.RootElement;
         var tag = release.GetProperty("tag_name").GetString() ?? "";
         var releaseUrl = release.GetProperty("html_url").GetString() ?? settings.UpdateReleasesUrl;
+        var installerDownloadUrl = UpdateAssetSelector.FindDownloadUrl(
+            release.GetProperty("assets"), tag, RuntimeInformation.ProcessArchitecture);
+
         var currentText = GetCurrentVersion();
         var current = ParseVersion(currentText);
         var latest = ParseVersion(tag);
@@ -31,6 +35,7 @@ public static class UpdateChecker
             currentText,
             tag,
             releaseUrl,
+            installerDownloadUrl,
             latest > current);
     }
 

@@ -59,6 +59,13 @@
   <data name="About_CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Update_AvailableTitle" xml:space="preserve"><value>Update available</value></data>
   <data name="Update_AvailableText" xml:space="preserve"><value>Installed: {0}. Latest release: {1}.</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Install update</value></data>
+  <data name="Update_InstallPrompt" xml:space="preserve"><value>Version {0} is available. Download and install it now?</value></data>
+  <data name="Update_InstallingTitle" xml:space="preserve"><value>Installing update</value></data>
+  <data name="Update_InstallingText" xml:space="preserve"><value>Downloading the installer. CicdLight will close when installation starts.</value></data>
+  <data name="Update_InvalidInstallerUrl" xml:space="preserve"><value>The installer download URL is invalid or not trusted.</value></data>
+  <data name="Update_EmptyInstaller" xml:space="preserve"><value>The downloaded installer is empty.</value></data>
+  <data name="Update_InstallerStartFailed" xml:space="preserve"><value>Windows could not start the installer.</value></data>
   <data name="Update_OpenRelease" xml:space="preserve"><value>Open release</value></data>
   <data name="Update_CurrentTitle" xml:space="preserve"><value>You're up to date</value></data>
   <data name="Update_CurrentText" xml:space="preserve"><value>Installed: {0}. Latest release: {1}.</value></data>
