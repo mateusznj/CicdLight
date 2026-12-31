@@ -2,7 +2,7 @@
 
 Dokument jest roboczym planem porównującym obecne możliwości CicdLight z funkcjami opisanymi na [stronie CatLight](https://catlight.io/a/features). Będziemy go aktualizować po decyzjach produktowych i kolejnych wdrożeniach.
 
-- Ostatni przegląd: 2026-11-15
+- Ostatni przegląd: 2026-12-31
 - Status: propozycja, kolejność wymaga potwierdzenia
 - Zakres obecnej aplikacji: Windows, Azure DevOps i GitHub
 
@@ -12,7 +12,18 @@ Dokument jest roboczym planem porównującym obecne możliwości CicdLight z fun
 - Popup pokazuje najnowsze buildy, wydania oraz PR-y oczekujące na review i własne PR-y.
 - Użytkownik może wybrać obserwowane pipeline'y i wydania.
 - Powiadomienia obejmują nieudane i naprawione buildy, nowe prośby o review oraz przyrost nierozwiązanych komentarzy. Część ustawień jest per projekt lub repozytorium.
+- ETA builda korzysta z mediany ostatnich udanych uruchomień tego samego pipeline'u; przy braku próbek dla brancha używane są próbki z całego pipeline'u. Historia nie jest zapisywana między sesjami.
+- Od wersji v1.6.0 aplikacja pyta o pobranie i instalację aktualizacji, dobierając MSI x64 lub ARM64. Sprawdzanie i instalację można też uruchomić ręcznie w ustawieniach.
 - Brakuje wspólnego, trwałego stanu pracy zespołu. Konfiguracja i historia są lokalne dla użytkownika.
+
+## Wersjonowanie i wydania
+
+- Stosujemy **Semantic Versioning 2.0.0** w formacie `MAJOR.MINOR.PATCH`, a tagi wydań zapisujemy jako `vMAJOR.MINOR.PATCH`.
+- **PATCH** zwiększamy dla poprawek błędów i zmian niewprowadzających nowych funkcji.
+- **MINOR** zwiększamy dla nowych funkcji zachowujących zgodność wstecz.
+- **MAJOR** zwiększamy dla zmian niezgodnych wstecz, np. wymagających niekompatybilnej migracji danych lub ustawień.
+- Każde wydanie zawiera jeden plik `RELEASE_NOTES/RELEASE_NOTES_vMAJOR.MINOR.PATCH.md`. Wypchnięcie go na `main` uruchamia workflow tworzący tag i GitHub Release oraz budujący instalatory MSI x64 i ARM64.
+- Bieżące wydanie: **v1.6.0**. Względem v1.5.0 dodano instalowanie aktualizacji z aplikacji, dlatego zwiększono część MINOR.
 
 ## Porównanie funkcji
 
@@ -21,7 +32,7 @@ Dokument jest roboczym planem porównującym obecne możliwości CicdLight z fun
 | Osobisty pulpit i lista zadań | Popup z buildami, wydaniami i wybranymi kategoriami PR-ów | Brak jednej posortowanej listy wszystkich działań, filtrów i własnych reguł priorytetu |
 | Lista obserwowanych | Wybór pipeline'ów i wydań | Brak śledzenia konkretnych PR-ów, issues i work items oraz zmian ich stanu |
 | Historia pipeline'ów | Wyświetlane są najnowsze wyniki | Brak osobnej historii dla branchy, pierwszego błędnego builda i kontekstu poprzednich zmian |
-| Szacowany czas builda | Czas do końca trwających buildów w popupie (mediana ostatnich udanych uruchomień) | Brak estymacji dla branchy bez historii i trwałej historii między sesjami |
+| Szacowany czas builda | ETA z mediany ostatnich udanych uruchomień; przy braku próbek brancha używane są próbki z całego pipeline'u | Brak trwałej historii między sesjami; przy zbyt małej liczbie próbek ETA nie jest wyświetlane |
 | Potwierdzanie alertów | Brak | Nie można oznaczyć alertu jako zauważonego ani odłożyć go na później |
 | Powiadomienia buildów | Błędy i naprawy | Brak pełnego zestawu zdarzeń, np. startu i każdego zakończenia, oraz filtrów po branchu |
 | Powiadomienia wydań | Wydania są widoczne w popupie | Brak powiadomień o sukcesie, błędzie i oczekujących akceptacjach |
@@ -104,6 +115,7 @@ Dokument jest roboczym planem porównującym obecne możliwości CicdLight z fun
 - [x] Obliczać estymację per pipeline, opcjonalnie per branch, na podstawie mediany ostatnich udanych buildów.
 - [x] Nie pokazywać estymacji, gdy brakuje minimalnej liczby próbek.
 - [x] Pokazać, że jest to szacunek, a nie gwarantowany czas ukończenia (prefiks „~”, „dłużej niż zwykle”).
+- [ ] Utrwalać historię czasów między sesjami; obecnie estymacja korzysta z buildów zwróconych przez dostawcę przy odświeżeniu.
 
 ### Etap 6 - GitHub Issues i Azure Boards
 

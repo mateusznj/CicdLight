@@ -8,7 +8,7 @@
 
   .NET 10 · WinUI 3 · Windows App SDK · H.NotifyIcon
 
-  [🇵🇱 Polski](#-polski) · [🇬🇧 English](#-english) · [Pobierz / Download](https://github.com/mateusznj/CicdLight/releases/latest)
+  [🇵🇱 Polski](#-polski) · [🇬🇧 English](#-english) · [Pobierz / Download](https://github.com/mateusznj/CicdLight/releases/latest) · [Strona projektu / Project site](https://cicdlight.github.io/)
 
   <a href="https://github.com/mateusznj/CicdLight/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mateusznj/CicdLight/build.yml?branch=main&label=build" alt="Build status" /></a>
   <a href="https://github.com/mateusznj/CicdLight/releases"><img src="https://img.shields.io/github/downloads/mateusznj/CicdLight/total?label=downloads" alt="Total downloads across all releases" /></a>
@@ -17,11 +17,26 @@
 
 <table align="center">
   <tr>
-    <td align="center"><img src="Assets/cicdlight-screenshot.png" alt="CicdLight app with Windows system tray icon - demo data" width="320" /><br /><sub>Buildy i wydania / Builds and releases</sub></td>
-    <td align="center"><img src="Assets/cicdlight-screenshot2.png" alt="CicdLight pull requests with review status and unresolved comment counts - demo data" width="320" /><br /><sub>Pull requesty i komentarze / Pull requests and comments</sub></td>
+    <td align="center"><img src="Assets/demo-popup-builds-releases.png" alt="Demo popup with recent pipelines, releases, last deployment time, and environment progress bars" width="320" /><br /><sub>Buildy i wydania z czasem ostatniego deployu i paskami środowisk / Builds and releases with last deployment time and environment bars</sub></td>
+    <td align="center"><img src="Assets/demo-popup-pull-requests.png" alt="Demo popup with releases, pull requests, and unresolved comment counts" width="320" /><br /><sub>Pull requesty i nierozwiązane komentarze / Pull requests and unresolved comments</sub></td>
   </tr>
 </table>
-<p align="center"><sub>Zrzuty zawierają dane demonstracyjne. / Screenshots use demo data.</sub></p>
+
+<p align="center"><strong>Powiadomienia systemowe / System notifications</strong></p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="Assets/demo-notification-build-failed.png" alt="CicdLight notification for a failed build" width="320" /><br /><sub>Nieudany build / Build failed</sub></td>
+    <td align="center"><img src="Assets/demo-notification-build-fixed.png" alt="CicdLight notification for a recovered build" width="320" /><br /><sub>Naprawiony build / Build recovered</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Assets/demo-notification-pr-comment.png" alt="CicdLight notification for a new unresolved pull request comment" width="320" /><br /><sub>Nierozwiązany komentarz w PR / Unresolved PR comment</sub></td>
+    <td align="center"><img src="Assets/demo-notification-test.png" alt="CicdLight test notification" width="320" /><br /><sub>Test powiadomień / Notification test</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="Assets/demo-notification-update.png" alt="CicdLight notification that an update is available" width="320" /><br /><sub>Dostępna aktualizacja / Update available</sub></td>
+  </tr>
+</table>
+<p align="center"><sub>Wszystkie zrzuty zawierają dane demonstracyjne. / All screenshots use demo data.</sub></p>
 
 ---
 
@@ -41,7 +56,7 @@ CicdLight to niewielka aplikacja, która pozwala śledzić buildy i pull request
 | ![Czerwona ikona statusu](Assets/tray-status-failed.svg) | **Czerwony - niepowodzenie** | Build lub wydanie zakończyło się niepowodzeniem. |
 | ![Szara ikona statusu](Assets/tray-status-unknown.svg) | **Szary - brak danych** | Brak konfiguracji lub błąd pobierania statusu. |
 
-- **Szybki podgląd:** ostatnie buildy (pipeline + branch), wydania, PR-y Azure DevOps i GitHub oczekujące na review oraz Twoje PR-y. Przy PR-ach wyświetlana jest liczba nierozwiązanych wątków komentarzy. Kliknięcie elementu otwiera go w przeglądarce; przycisk odświeżania pozwala natychmiast pobrać aktualne dane.
+- **Szybki podgląd:** ostatnie buildy (pipeline + branch), wydania z czasem ostatniego wdrożenia i segmentowanym paskiem stanu środowisk, PR-y Azure DevOps i GitHub oczekujące na review oraz Twoje PR-y. Przy PR-ach wyświetlana jest liczba nierozwiązanych wątków komentarzy. Kliknięcie elementu otwiera go w przeglądarce; przycisk odświeżania pozwala natychmiast pobrać aktualne dane.
 - **Połączenia:** lista repozytoriów GitHub i projektów Azure DevOps, każde z osobnym kluczem i wyborem obserwowanych pipeline'ów. Połączenie można tymczasowo wyłączyć bez usuwania jego konfiguracji. Menu pozwala otworzyć osobno każdy skonfigurowany projekt Azure DevOps lub repozytorium GitHub. Sekret jest szyfrowany DPAPI (`CurrentUser`).
 - **GitHub Actions:** statusy ostatnich uruchomień wyświetlane obok buildów Azure DevOps. Publiczne repozytoria nie wymagają tokenu; prywatne używają tokenu przypisanego do danego repozytorium. Po osiągnięciu limitu API CicdLight wstrzymuje zapytania do czasu resetu i automatycznie ponawia odświeżanie.
 - **GitHub pull requests:** otwarte PR-y przypisane do zalogowanego użytkownika jako autora lub osoby proszonej o review. Wymagany jest token GitHub, aby rozpoznać bieżącego użytkownika; do repozytoriów prywatnych token jest wymagany również do odczytu PR-ów.
@@ -119,7 +134,7 @@ CicdLight is a lightweight Windows system tray app for monitoring Azure DevOps b
 | ![Red status icon](Assets/tray-status-failed.svg) | **Red - failed** | A build or release has failed. |
 | ![Gray status icon](Assets/tray-status-unknown.svg) | **Gray - no status** | No configuration or a status retrieval error. |
 
-- **At-a-glance overview:** recent builds (pipeline + branch), releases, Azure DevOps and GitHub PRs awaiting review and your own PRs. Each PR shows its unresolved comment thread count. Click an item to open it in the browser; use the refresh button to fetch the latest data immediately.
+- **At-a-glance overview:** recent builds (pipeline + branch), releases with the last deployment time and a segmented environment status bar, Azure DevOps and GitHub PRs awaiting review and your own PRs. Each PR shows its unresolved comment thread count. Click an item to open it in the browser; use the refresh button to fetch the latest data immediately.
 - **Connections:** a list of GitHub repositories and Azure DevOps projects, each with its own credential and selected pipelines. Connections can be temporarily disabled without removing their configuration. The menu can open each configured Azure DevOps project or GitHub repository separately. Secrets are protected with Windows DPAPI (`CurrentUser`).
 - **GitHub Actions:** recent workflow runs shown alongside Azure DevOps builds. Public repositories need no token; private repositories use a token stored on that repository's connection. When the API rate limit is reached, CicdLight pauses requests until reset and automatically resumes refreshing.
 - **GitHub pull requests:** open PRs authored by the authenticated user or requesting their review. A GitHub token is required to identify the current user; private repositories also require a token to read PRs.
